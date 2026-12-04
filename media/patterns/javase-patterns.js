@@ -15,10 +15,11 @@ var SPD_PATTERNS = `
       └─
 
 ★switch
-◇─
+◇─switch(式)
+├─case 値
 │    └─
 │
-└─else
+└─default
       └─
 
 ★for
