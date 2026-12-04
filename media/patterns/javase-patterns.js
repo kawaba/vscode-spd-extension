@@ -8,7 +8,7 @@
       （例：Thymeleaf の ${name}　→　\${name}） */
 var SPD_PATTERNS = `
 ★if
-◇─
+◇─条件
 │    └─
 │
 └─else
