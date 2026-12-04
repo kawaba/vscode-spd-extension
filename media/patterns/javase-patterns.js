@@ -7,6 +7,43 @@
     ・本文中に `　（バッククォート）・ ${ ・ \　を書くときは、それぞれ \` ・ \${　・ \\ と書く
       （例：Thymeleaf の ${name}　→　\${name}） */
 var SPD_PATTERNS = `
+★if
+◇─
+│    └─
+│
+└─else
+      └─
+
+★switch
+◇─
+│    └─
+│
+└─else
+      └─
+
+★for
+↻─for:
+│
+└─
+
+★while
+↻─while:
+│
+└─
+
+★try-catch
+〇─try:
+│  └─
+│
+〇─catch:
+    └─
+
+★stream
+▽─stream:
+│
+├─
+└─
+
 ★メソッド
 メソッド：
 │
@@ -67,6 +104,4 @@ var SPD_PATTERNS = `
         ├─引数
         │    └─
         └─戻り値：
-
-
 `;

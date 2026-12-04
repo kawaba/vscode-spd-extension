@@ -101,7 +101,9 @@ var SPD_PATTERNS = `
       ├─新規作成
       ├─更新
       ├─削除
-      ├─件数
+      ├─総件数
+      ├─ページング
+      ├─検索メソッド
       └─詰め替え
 
 ★サービスのメソッド
@@ -178,6 +180,9 @@ var SPD_PATTERNS = `
       │    ├─SQL ログを表示する
       │    ├─SQL を見やすく整形する
       │    └─Open Session in View を有効にしない
+      │
+      ├─初期データ
+      │    └─SQL で初期データを入力する　※src/main/resources/data.sql の INSERT 文を実行する
       │
       └─H2コンソール
             ├─H2コンソールを有効にする

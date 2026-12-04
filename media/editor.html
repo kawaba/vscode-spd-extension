@@ -47,6 +47,14 @@
     border:1px solid var(--line-strong); border-radius:6px; cursor:pointer;
   }
   select.skeleton:hover{ background:var(--accent-bg); }
+  /* パッケージの行を入れるボタン（タイトル行・スケルトンの左・Spring だけ・v1.30.0・SK-08） */
+  button.pkgbtn{
+    font-family:var(--mono); font-size:12px; height:28px; padding:0 8px;
+    background:#fff; color:var(--text);
+    border:1px solid var(--line-strong); border-radius:6px; cursor:pointer;
+  }
+  button.pkgbtn:hover{ background:var(--accent-bg); }
+  button.pkgbtn[hidden]{ display:none; }
   /* 言語選択ラジオ と ファイル名表示 を 20px あけて横並びにする */
   .titleleft{ display:flex; align-items:center; gap:20px; }
   .filename{ font-size:12px; color:var(--text-dim); white-space:nowrap; }
@@ -120,13 +128,14 @@
     <span class="filename" id="filename"></span>
   </div>
   <div class="titleright">
+    <button class="pkgbtn" id="pkgbtn" title="文字入力欄のカーソル位置に「※パッケージ名」を差し込む（覚えている名前を使う）。Enter で挿入、Shift+Enter で上書き。Shift+クリックでクリップボードの package 文を読み取り、その名前を覚えて使う" hidden>パッケージ</button>
     <select class="skeleton" id="skeleton" title="スケルトン（決まった枝のひな形）をカーソル位置へ貼り付け" hidden></select>
     <div class="helplinks">
       <a class="helplink" id="lnkHelp" href="#" target="_blank" rel="noopener noreferrer" title="SPDエディタの使い方">&#x2753;</a>
       <a class="helplink" id="lnkGuide" href="#" target="_blank" rel="noopener noreferrer" title="SPDの解説・書き方">&#x1F4D6;</a>
       <a class="helplink" id="lnkPattern" href="#" target="_blank" rel="noopener noreferrer" title="SPDの記述パターン">&#x1F4A1;</a>
     </div>
-    <h1>SPD Editor<span class="ver">ver. 1.29.0</span></h1>
+    <h1>SPD Editor<span class="ver">ver. 1.31.1</span></h1>
   </div>
 </div>
 
@@ -347,6 +356,7 @@ function renderToolbox(){
     else if (id === "__copy")  { b.textContent = "Export"; b.title = "SPDをクリップボードへエクスポート（コメント付き・行頭や前後の余白は詰める）。範囲選択中はその部分だけをExport。Shift+クリックでコメント記号なし・余白もそのままExport。JavaSE・Spring では Alt+クリックで全行の行頭に「#」を付けてExport（application.properties 用）"; }
     else if (id === "__paste") { b.textContent = "Import"; b.title = "クリップボードからSPDをインポート（/* */・\"\"\"・<!--/* */--> の囲み記号と、JavaSE・Spring では行頭の # を取り除く）。Shift+クリックでカーソル位置に部分Import（既存は消さず矩形を上書き）"; }
     else if (id === "__clear") { b.textContent = "全消去"; b.title = "全消去（グリッド全体を空にする）"; }
+    else if (id === "※")    { b.textContent = id; b.title = "注記（置いたあと続けて文字を入力できる）"; }
     else if (id === "←")    { b.textContent = id; b.title = "代入"; }
     else if (id === "→")    { b.textContent = id; b.title = currentLang === "thymeleaf" ? "送信先・移動先" : "送る"; }
     else if (id === "⇒")    { b.textContent = id; b.title = "入力"; }
@@ -426,6 +436,7 @@ function renderToolbox(){
     langbar.appendChild(label);
   });
 
+  pkgBtnEl.hidden = currentLang !== "spring";   // パッケージの行は Spring だけ（SK-08）
   updateHelpLinks();   // 💡 のリンク先を現在の言語に追従させる
   updateSkeletons();   // スケルトンを現在の言語のものにする（SK-07）
 }
@@ -484,11 +495,11 @@ function applyTool(id, e){
     data[key(x, y)] = id;
     refreshColumn(x);
     logOp("sym", { s: id, x, y });
-    /* │ は連続描画しやすいよう1つ下へ。─ は1つ右へ進めて文字入力モードへ
-       （ラベルを続けて打てる。ESCで入力破棄＝既存のテキストモードESC処理） */
+    /* │ は連続描画しやすいよう1つ下へ。─・※ は1つ右へ進めて文字入力モードへ
+       （ラベル・注記を続けて打てる。ESCで入力破棄＝既存のテキストモードESC処理） */
     if (id === "│"){
       setCaret(x, Math.min(ROWS - 1, y + 1), 0);
-    } else if (id === "─"){
+    } else if (id === "─" || id === "※"){
       setCaret(Math.min(COLS - 1, x + 1), y, 0);
       current = "__text";
       textRunInfo = null;
@@ -504,10 +515,11 @@ function applyTool(id, e){
     caret.slot = 0;
     flush(id);
     logOp("sym", { s: id, x, y });
-    /* 括弧記号は中身を追記しやすいよう、カーソルを括弧の中央へ置く（v1.21.0）。
-       前半の文字幅を半角単位で数え、マスとスロットに直す（全角＝2、半角＝1） */
-    if (BRACKET_SYMBOLS.includes(id)){
-      const units = [...id].slice(0, id.length / 2).reduce((n, ch) => n + (isHalf(ch) ? 1 : 2), 0);
+    /* 括弧記号は中身を追記しやすいよう、カーソルを括弧の中央へ置く（v1.21.0。◇─switch() は () の中・v1.31.1）。
+       前の文字幅を半角単位で数え、マスとスロットに直す（全角＝2、半角＝1） */
+    const inner = innerCaretOffset(id);
+    if (inner !== null){
+      const units = [...id].slice(0, inner).reduce((n, ch) => n + (isHalf(ch) ? 1 : 2), 0);
       const cx = x + Math.floor(units / 2);
       if (cx < COLS) setCaret(cx, y, units % 2);
     }
@@ -517,6 +529,14 @@ function applyTool(id, e){
   }
 
   updateInfo();
+}
+
+/* 置いたあとカーソルを中に置く記号なら、その前の文字数を返す（それ以外は null）。
+   括弧記号は括弧の中央（v1.21.0）、◇─switch() は () の中（v1.31.1） */
+function innerCaretOffset(id){
+  if (BRACKET_SYMBOLS.includes(id)) return id.length / 2;
+  if (id === "◇─switch()") return id.length - 1;
+  return null;
 }
 
 /* 記号・罫線を文字入力欄（#cap）のカーソル位置へ挿入する。
@@ -530,7 +550,8 @@ function insertIntoCap(str){
   capIn.del += [...el.value.slice(s, t)].length; // 選択して置き換えた分
   el.value = el.value.slice(0, s) + str + el.value.slice(t);
   // 括弧記号はカーソルを括弧の中央へ（v1.21.0）
-  const pos = s + (BRACKET_SYMBOLS.includes(str) ? str.length / 2 : str.length);
+  const inner = innerCaretOffset(str);
+  const pos = s + (inner !== null ? inner : str.length);
   el.focus();
   el.setSelectionRange(pos, pos);
 }
@@ -1464,6 +1485,51 @@ function insertSkeleton(i){
   updateInfo();
   infoEl.textContent = "スケルトン「" + p.title + "」を貼り付けました";
 }
+
+/* ===== パッケージの行（v1.30.0・SK-08） =====
+   Spring の規約（20.7「パッケージ」）では、パッケージ名をタイトル行の前に「※jp.kwebs.bookshop.entity」と書く。
+   「パッケージ」ボタンで、文字入力欄のカーソル位置に「※<パッケージ名>」を差し込む（Shift+記号ボタン・TX-20 と同じ）。
+   グリッドへは、いつもの Enter（挿入）・Shift+Enter（上書き）で書く。
+   パッケージ名は覚えているものを使い、クリップボードは読まない（ブラウザが読むたびに許可を求めることがあるため）。
+   Shift+クリックのときと、まだ何も覚えていないときだけ、クリップボードの package 文（「package jp.kwebs.bookshop;」）か
+   パッケージ名を読み取って覚える。受け取るのはパッケージ名の形の文字列だけなので、SPD の持ち込みにはならず、
+   利用モード（LG-13）に関係なく使える。パッケージ名は SPD の本文の 1 行になるので Export にも出る */
+const pkgBtnEl = document.getElementById("pkgbtn");
+const PKG_STORE_KEY = "spd-editor:basePackage";       // 覚えているパッケージ名
+const PKG_RE = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/;   // 規約の「英小文字で始まる語を . でつないだもの」
+
+/* 文字列からパッケージ名を取り出す。package 文（ファイル全体でもよい。最初のもの）か、. を含むパッケージ名だけ
+   （1 語だけのものは、変数名などをコピーしていた場合と見分けられないので受け取らない）。形が違えば null */
+function pkgFromText(text){
+  const t = String(text || "");
+  const m = t.match(/^\s*package\s+([\w.]+)\s*;/m);
+  if (m) return PKG_RE.test(m[1]) ? m[1] : null;
+  const p = t.trim();
+  return p.includes(".") && PKG_RE.test(p) ? p : null;
+}
+
+function loadBasePkg(){ try { return localStorage.getItem(PKG_STORE_KEY) || ""; } catch (e){ return ""; } }
+function saveBasePkg(p){ try { localStorage.setItem(PKG_STORE_KEY, p); } catch (e){} }
+
+/* fromClipboard＝Shift+クリック。覚えている名前が無いときもクリップボードを読む */
+function doPackage(fromClipboard){
+  const saved = loadBasePkg();
+  if (!fromClipboard && saved){ putPackage(saved); return; }
+  // 読めない（許可されない・http で開いた など）ときも「無い」として扱う
+  Promise.resolve().then(readClipboardText).then(pkgFromText, () => null).then(p => {
+    if (p){ saveBasePkg(p); putPackage(p); return; }
+    infoEl.textContent = "クリップボードにパッケージ名がありません。package 文をコピーしてから Shift+「パッケージ」を押してください";
+  });
+}
+function putPackage(p){
+  insertIntoCap("※" + p);
+  infoEl.textContent = "文字入力欄に「※" + p + "」を入れました。Enter で挿入、Shift+Enter で上書きします"
+                     + "（別のパッケージにするときは、package 文をコピーして Shift+「パッケージ」）";
+}
+
+// 文字入力欄のフォーカスとカーソル位置を保ったまま差し込めるよう、ボタンへのフォーカス移動を抑える（記号ボタンと同じ）
+pkgBtnEl.addEventListener("mousedown", e => e.preventDefault());
+pkgBtnEl.addEventListener("click", e => doPackage(e.shiftKey));
 
 /* ===== 保存／開く =====
    File System Access API（Chrome・Edge）が使える場合は showSaveFilePicker /

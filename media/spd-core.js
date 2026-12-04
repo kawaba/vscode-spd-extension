@@ -3,7 +3,7 @@
    画面（DOM）には触れず、マスのデータ（{ "x,y": 値 } の形。以下 d）を受け取って結果を返す関数だけを置く。
    spd-editor.html と同じフォルダに置く（root・1-python・2-java・3-C の4箇所に同じものを置く）。
    設計：docs/作業ログの設計.md の 3 章（最低限の入力量）・4.5（指紋）・7.1（切り出すもの） */
-const SPD_CORE_VERSION = "1.29.0";
+const SPD_CORE_VERSION = "1.31.1";
 
 /* ===== グリッドの大きさ ===== */
 const COLS = 90, ROWS = 500;
@@ -61,7 +61,7 @@ const SPD_BORDER = new Set(["│","├","└","┌","┐","┘","┤","┼","─
    （ボタン表示・スタンプ出力ともにこの文字列を使う） */
 const JAVA_SYMBOLS = [
   "◇─","└─else","↻─for:","↻─while:",
-  "break","continue","◇─switch:","├─case","└─default","〇─try:","〇─catch:",
+  "break","continue","◇─switch()","├─case","└─default","〇─try:","〇─catch:",
   /* Java 専用：λ():＝ラムダ式、▽─stream:＝ストリーム処理（v1.11.0） */
   "λ():","▽─stream:"
 ];
@@ -72,7 +72,7 @@ const PYTHON_SYMBOLS = [
 /* C 用シンボル。Java 用から 〇─try: / 〇─catch:（例外処理）を除いたもの */
 const C_SYMBOLS = [
   "◇─","└─else","↻─for:","↻─while:",
-  "break","continue","◇─switch:","├─case","└─default"
+  "break","continue","◇─switch()","├─case","└─default"
 ];
 /* Thymeleaf 用シンボル（v1.21.0）。画面の部品を ［］ で示すラベル。罫線は付けない */
 const THYMELEAF_SYMBOLS = [
@@ -98,9 +98,10 @@ const BRACKET_TITLES = {
   "{}":   "{}（変数・式。例：{変数}）",
   "<<>>": "<<>>（画像サイズ・CSS の指定）"
 };
-/* 罫線記号グループ（2段目の左側に配置）。Java / C は ┬・┴ を右端に追加 */
-const LINE_SYMBOLS = ["│","─","└─","├─","┬─"];
-const LINE_SYMBOLS_JAVA = ["│","─","└─","├─","┬─","┬","┴"];
+/* 罫線記号グループ（2段目の左側に配置）。Java / C は ┬・┴ を右端に追加。
+   先頭の ※ は注記（v1.31.0。罫線ではないが、│ の左に置く） */
+const LINE_SYMBOLS = ["※","│","─","└─","├─","┬─"];
+const LINE_SYMBOLS_JAVA = ["※","│","─","└─","├─","┬─","┬","┴"];
 /* 矢印記号グループ（2段目、罫線グループの右に配置）。
    Java は 送る →・入力 ⇒ と 継承 ─⊳・実装 ---⊳ を含む。C は 代入 ← のみ（継承・実装は除外） */
 const ARROW_SYMBOLS_JAVA   = ["←","→","⇒","─⊳","---⊳"];
