@@ -18,13 +18,41 @@ export class SpdViewProvider implements vscode.WebviewViewProvider {
 
     private text: string | undefined;
     private persistTimer: NodeJS.Timeout | undefined;
+    private view: vscode.WebviewView | undefined;
+
+    /** 表示・非表示が変わったとき（ステータスバーの利用モードの表示に使う） */
+    private readonly visibilityEmitter = new vscode.EventEmitter<void>();
+    readonly onDidChangeVisibility = this.visibilityEmitter.event;
 
     constructor(private readonly context: vscode.ExtensionContext) {}
 
+    get visible(): boolean {
+        return this.view?.visible ?? false;
+    }
+
+    /**
+     * 画面を読み込み直す（利用モードを変えたとき）。読み込み直した数（0 か 1）を返す。
+     * 内容は this.text（なければ自動保管）から ready で送り直す。画面の「元に戻す」の履歴は消える
+     */
+    reload(): number {
+        if (!this.view) {
+            return 0;
+        }
+        this.view.webview.html = buildHtml(this.view.webview, this.context.extensionUri, "view");
+        return 1;
+    }
+
     resolveWebviewView(view: vscode.WebviewView): void {
+        this.view = view;
         const webview = view.webview;
         webview.options = webviewOptions(this.context.extensionUri);
         webview.html = buildHtml(webview, this.context.extensionUri, "view");
+        view.onDidChangeVisibility(() => this.visibilityEmitter.fire());
+        view.onDidDispose(() => {
+            this.view = undefined;
+            this.visibilityEmitter.fire();
+        });
+        this.visibilityEmitter.fire();
 
         webview.onDidReceiveMessage(async (m: FromWebview) => {
             if (await handleCommonMessage(webview, m)) {

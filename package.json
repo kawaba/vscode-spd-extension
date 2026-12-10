@@ -2,7 +2,7 @@
   "name": "spd-editor",
   "displayName": "SPD Editor",
   "description": "SPD（構造化プログラム設計図）エディタ。.spd ファイルを方眼の画面で描いて編集できます。",
-  "version": "1.31.3",
+  "version": "1.31.4",
   "publisher": "kawaba",
   "license": "EPL-2.0",
   "icon": "icons/icon.png",
@@ -97,6 +97,18 @@
           "command": "spd.openView",
           "when": "resourceLangId == python || resourceLangId == c",
           "group": "navigation"
+        },
+        {
+          "command": "spd.selectMode",
+          "when": "activeCustomEditorId == spd.editor",
+          "group": "1_spd@1"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "spd.selectMode",
+          "when": "view == spd.view",
+          "group": "1_spd@1"
         }
       ],
       "file/newFile": [
@@ -153,7 +165,7 @@
             "試験用。Import と入力欄への貼り付けを使えない。画面に「試験モード」の札が出る"
           ],
           "default": "default",
-          "markdownDescription": "SPD エディタの利用モード。どのモードで開いたかは作業ログに残ります。変えたあとは、開いている SPD エディタを開き直してください（SPD ビューはウィンドウの再読み込みで変わります）。コマンド「SPD: 利用モードを選ぶ」でも選べます。"
+          "markdownDescription": "SPD エディタの利用モード。どのモードで開いたかは作業ログに残ります。変えると、開いている SPD エディタ・SPD ビューも読み込み直して切り替わります（内容は残り、画面の「元に戻す」の履歴は消えます）。SPD の画面を開いているときのステータスバーの「SPD: ○○」、エディタ・ビューの「…」メニュー、コマンド「SPD: 利用モードを選ぶ」でも選べます。"
         }
       }
     }

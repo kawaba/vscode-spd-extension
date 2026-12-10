@@ -40,8 +40,10 @@ icons/icon.png            Marketplace 用のアイコン（256×256）。spd.png
   この拡張機能の `media/bridge.js` も同時に直す
 - `spd-config.js` は使わない。`bridge.js` が `SPD_CONFIG` を渡す（`src/webview.ts` の `spdConfig()`）
 - 利用モード（v1.29.0・元の仕様書 LG-13・CF-07）は設定 `spd.mode`（`default`／`import`／`exam`）を `SPD_CONFIG.mode` で渡す。
-  画面を開くときに渡すので、開いている画面には効かない（設定を変えたら `notifyModeChanged()` で開き直し方を知らせる）。
-  コマンド `spd.selectMode` でも選べる（ワークスペースの設定で決めてあればそちらを書き換える）
+  画面を開くときに渡すので、設定が変わったら `applyModeChange()` が開いている画面の html を組み立て直す
+  （`ready` で内容を送り直す。画面の「元に戻す」の履歴は消える）。
+  コマンド `spd.selectMode` でも選べる（ワークスペースの設定で決めてあればそちらを書き換える）。
+  SPD の画面が前面にあるときはステータスバーに今のモードを出し（クリックで `spd.selectMode`）、エディタ・ビューの「…」メニューにも置いている
 - 言語のラジオは **Python・C だけ**（2026-10-29 決定）。`src/webview.ts` の `LANGS` で決め、新規SPDファイルの言語もこの中から選ぶ。
   既定の言語は設定 `spd.defaultLanguage`。Java 系で保存した `.spd` を開くと、editor.html がその言語のラジオを足す（CF-06）。
   Java 系のスケルトン（`javase-` / `spring-` / `thymeleaf-patterns.js`）はそのようなファイルのために残している

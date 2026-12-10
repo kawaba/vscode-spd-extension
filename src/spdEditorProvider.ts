@@ -11,12 +11,27 @@ export class SpdEditorProvider implements vscode.CustomTextEditorProvider {
 
     static readonly viewType = "spd.editor";
 
+    /** 開いている画面（利用モードを変えたときに読み込み直す） */
+    private readonly panels = new Set<vscode.WebviewPanel>();
+
     constructor(private readonly context: vscode.ExtensionContext) {}
+
+    /**
+     * 開いている画面をすべて読み込み直す（利用モードを変えたとき）。読み込み直した数を返す。
+     * 内容は文書が持っているので、読み込み後の ready で送り直される。画面の「元に戻す」の履歴は消える
+     */
+    reloadAll(): number {
+        for (const panel of this.panels) {
+            panel.webview.html = buildHtml(panel.webview, this.context.extensionUri, "editor");
+        }
+        return this.panels.size;
+    }
 
     resolveCustomTextEditor(document: vscode.TextDocument, panel: vscode.WebviewPanel): void {
         const webview = panel.webview;
         webview.options = webviewOptions(this.context.extensionUri);
         webview.html = buildHtml(webview, this.context.extensionUri, "editor");
+        this.panels.add(panel);
 
         // 画面からの編集を文書に書き込んでいる途中の内容。その変更通知は画面へ送り返さない
         const applying = new Set<string>();
@@ -72,6 +87,7 @@ export class SpdEditorProvider implements vscode.CustomTextEditorProvider {
         });
 
         panel.onDidDispose(() => {
+            this.panels.delete(panel);
             changeSub.dispose();
             messageSub.dispose();
         });

@@ -7,12 +7,25 @@ import { initialJson, LANGS, SPD_MODES, spdConfig, spdModeSetting, suggestSpdUri
 const LAST_LANG_KEY = "spd.newFile.lang";
 
 let viewProvider: SpdViewProvider | undefined;
+let editorProvider: SpdEditorProvider | undefined;
+let modeStatus: vscode.StatusBarItem | undefined;
 
 export function activate(context: vscode.ExtensionContext): void {
     viewProvider = new SpdViewProvider(context);
+    editorProvider = new SpdEditorProvider(context);
+
+    // ステータスバーに今の利用モードを出し、クリックで切り替えられるようにする（SPD の画面を見ているときだけ）
+    modeStatus = vscode.window.createStatusBarItem("spd.mode", vscode.StatusBarAlignment.Right, 100);
+    modeStatus.name = "SPD 利用モード";
+    modeStatus.command = "spd.selectMode";
+    updateModeStatus();
 
     context.subscriptions.push(
-        vscode.window.registerCustomEditorProvider(SpdEditorProvider.viewType, new SpdEditorProvider(context), {
+        modeStatus,
+        vscode.window.tabGroups.onDidChangeTabs(updateModeStatus),
+        vscode.window.tabGroups.onDidChangeTabGroups(updateModeStatus),
+        viewProvider.onDidChangeVisibility(updateModeStatus),
+        vscode.window.registerCustomEditorProvider(SpdEditorProvider.viewType, editorProvider, {
             // タブを切り替えても画面（カーソル・アンドゥの履歴）を残す
             webviewOptions: { retainContextWhenHidden: true },
         }),
@@ -25,10 +38,10 @@ export function activate(context: vscode.ExtensionContext): void {
         vscode.commands.registerCommand("spd.openView", () =>
             vscode.commands.executeCommand(`${SpdViewProvider.viewType}.focus`)),
         vscode.commands.registerCommand("spd.selectMode", selectMode),
-        // 利用モードは画面を開くときに渡すので、開いている画面には効かない。開き直し方を知らせる
+        // 利用モードは画面を開くときに渡すので、変わったら開いている画面を読み込み直す
         vscode.workspace.onDidChangeConfiguration(e => {
             if (e.affectsConfiguration("spd.mode")) {
-                void notifyModeChanged();
+                applyModeChange();
             }
         }),
         vscode.commands.registerCommand("spd.openFontFolder", () =>
@@ -114,15 +127,41 @@ async function selectMode(): Promise<void> {
     await cfg.update("mode", pick.value, target);
 }
 
-async function notifyModeChanged(): Promise<void> {
-    const name = SPD_MODES.find(m => m.value === spdModeSetting())?.label ?? "";
-    const reload = "ウィンドウの再読み込み";
-    const ans = await vscode.window.showInformationMessage(
-        `SPD エディタの利用モードを「${name}」にしました。次に開いた SPD エディタから効きます。`
-        + "開いている SPD エディタは開き直してください（SPD ビューはウィンドウの再読み込みで変わります）。", reload);
-    if (ans === reload) {
-        await vscode.commands.executeCommand("workbench.action.reloadWindow");
+/**
+ * 利用モードが変わったとき。開いている SPD エディタ・SPD ビューを読み込み直して新しいモードにする。
+ * 内容は文書・自動保管にあるので消えないが、画面の「元に戻す」の履歴は消える
+ */
+function applyModeChange(): void {
+    updateModeStatus();
+    const name = modeLabel();
+    const count = (editorProvider?.reloadAll() ?? 0) + (viewProvider?.reload() ?? 0);
+    const msg = count > 0
+        ? `SPD エディタの利用モードを「${name}」にしました。開いている SPD エディタも切り替えました（画面の「元に戻す」の履歴は消えます）。`
+        : `SPD エディタの利用モードを「${name}」にしました。`;
+    void vscode.window.showInformationMessage(msg);
+}
+
+function modeLabel(): string {
+    return SPD_MODES.find(m => m.value === spdModeSetting())?.label ?? "";
+}
+
+/** ステータスバーの利用モード。SPD エディタのタブが前面にあるか、SPD ビューが見えているときだけ出す */
+function updateModeStatus(): void {
+    if (!modeStatus) {
+        return;
     }
+    const tab = vscode.window.tabGroups.activeTabGroup.activeTab;
+    const editorActive = tab?.input instanceof vscode.TabInputCustom && tab.input.viewType === SpdEditorProvider.viewType;
+    if (!editorActive && !viewProvider?.visible) {
+        modeStatus.hide();
+        return;
+    }
+    const mode = spdModeSetting();
+    modeStatus.text = `$(${mode === "exam" ? "lock" : mode === "import" ? "unlock" : "edit"}) SPD: ${modeLabel()}`;
+    modeStatus.tooltip = `SPD エディタの利用モード：${modeLabel()}（クリックで切り替え）`;
+    // 試験モードは目立つ色にする
+    modeStatus.backgroundColor = mode === "exam" ? new vscode.ThemeColor("statusBarItem.warningBackground") : undefined;
+    modeStatus.show();
 }
 
 async function exists(uri: vscode.Uri): Promise<boolean> {
